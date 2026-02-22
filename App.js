@@ -1,20 +1,346 @@
+import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { NavigationContainer, DrawerActions, DefaultTheme } from '@react-navigation/native';
+import { createDrawerNavigator } from '@react-navigation/drawer';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Text, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import DrawerContent from './src/components/DrawerContent';
+import LoginScreen from './src/screens/LoginScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import SelectAreaScreen from './src/screens/SelectAreaScreen';
+import SelectProviderScreen from './src/screens/SelectProviderScreen';
+import SelectHospitalScreen from './src/screens/SelectHospitalScreen';
+import BookSlotScreen from './src/screens/BookSlotScreen';
+import ProviderProfileScreen from './src/screens/ProviderProfileScreen';
+import MyBookingsScreen from './src/screens/MyBookingsScreen';
+import SupportScreen from './src/screens/SupportScreen';
+import AskAIScreen from './src/screens/AskAIScreen';
+import HealthReportScreen from './src/screens/HealthReportScreen';
+import FamilyMembersScreen from './src/screens/FamilyMembersScreen';
+import SmartSearchScreen from './src/screens/SmartSearchScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
+import FavoritesScreen from './src/screens/FavoritesScreen';
+import NotificationsScreen from './src/screens/NotificationsScreen';
+import theme from './src/constants/theme';
+
+const Drawer = createDrawerNavigator();
+const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+function HeaderLeft({ navigation, canGoBack, onBack }) {
+  if (canGoBack && onBack) {
+    return (
+      <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+        <Ionicons name="arrow-back" size={24} color="#fff" />
+      </TouchableOpacity>
+    );
+  }
+  return (
+    <TouchableOpacity
+      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+      style={styles.headerBtn}
+      activeOpacity={0.7}
+    >
+      <Ionicons name="menu" size={26} color="#fff" />
+    </TouchableOpacity>
+  );
+}
+
+function HomeStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation, route }) => ({
+        headerStyle: {
+          backgroundColor: theme.primary,
+          elevation: 0,
+          shadowOpacity: 0,
+          borderBottomWidth: 0,
+        },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17, letterSpacing: -0.3 },
+        headerShadowVisible: false,
+        headerBackVisible: false,
+        headerLeft: () => (
+          <HeaderLeft
+            navigation={navigation}
+            canGoBack={route.name !== 'HomeMain'}
+            onBack={route.name !== 'HomeMain' ? () => navigation.goBack() : undefined}
+          />
+        ),
+      })}
+    >
+      <Stack.Screen
+        name="HomeMain"
+        component={HomeScreen}
+        options={{ title: 'Health Booking' }}
+      />
+      <Stack.Screen name="SelectArea" component={SelectAreaScreen} options={{ title: 'Select Area' }} />
+      <Stack.Screen name="SelectProvider" component={SelectProviderScreen} options={{ title: 'Select Provider' }} />
+      <Stack.Screen name="ProviderProfile" component={ProviderProfileScreen} options={{ title: 'Provider Profile' }} />
+      <Stack.Screen name="SelectHospital" component={SelectHospitalScreen} options={{ title: 'Choose Hospital' }} />
+      <Stack.Screen name="BookSlot" component={BookSlotScreen} options={{ title: 'Confirm Booking' }} />
+      <Stack.Screen name="AskAI" component={AskAIScreen} options={{ title: 'Ask AI' }} />
+      <Stack.Screen name="HealthReport" component={HealthReportScreen} options={{ title: 'Health Report' }} />
+      <Stack.Screen name="FamilyMembers" component={FamilyMembersScreen} options={{ title: 'Family Members' }} />
+      <Stack.Screen name="SmartSearch" component={SmartSearchScreen} options={{ title: 'Smart Search' }} />
+      <Stack.Screen name="Favorites" component={FavoritesScreen} options={{ title: 'Favorite Providers' }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
+    </Stack.Navigator>
+  );
+}
+
+function MyBookingsStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: {
+          backgroundColor: theme.primary,
+          elevation: 0,
+          shadowOpacity: 0,
+          borderBottomWidth: 0,
+        },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17, letterSpacing: -0.3 },
+        headerShadowVisible: false,
+        headerBackVisible: false,
+        headerLeft: () => (
+          <HeaderLeft navigation={navigation} canGoBack={false} />
+        ),
+      })}
+    >
+      <Stack.Screen name="MyBookingsMain" component={MyBookingsScreen} options={{ title: 'My Bookings' }} />
+      <Stack.Screen
+        name="Support"
+        component={SupportScreen}
+        options={({ navigation }) => ({
+          title: 'Support',
+          headerLeft: () => (
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={24} color="#fff" />
+            </TouchableOpacity>
+          ),
+        })}
+      />
+    </Stack.Navigator>
+  );
+}
+
+function ReportsStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: theme.primary, elevation: 0, shadowOpacity: 0, borderBottomWidth: 0 },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+        headerShadowVisible: false,
+        headerBackVisible: false,
+        headerLeft: () => (
+          <HeaderLeft navigation={navigation} canGoBack={false} />
+        ),
+      })}
+    >
+      <Stack.Screen name="ReportsMain" component={HealthReportScreen} options={{ title: 'Reports' }} />
+    </Stack.Navigator>
+  );
+}
+
+function ProfileStack() {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: theme.primary, elevation: 0, shadowOpacity: 0, borderBottomWidth: 0 },
+        headerTintColor: '#fff',
+        headerTitleStyle: { fontWeight: '700', fontSize: 17 },
+        headerShadowVisible: false,
+        headerBackVisible: false,
+        headerLeft: () => (
+          <HeaderLeft navigation={navigation} canGoBack={false} />
+        ),
+      })}
+    >
+      <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
+    </Stack.Navigator>
+  );
+}
+
+function MainTabs() {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.textSecondary,
+        tabBarStyle: {
+          backgroundColor: theme.surface,
+          borderTopWidth: 0,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          height: Platform.OS === 'ios' ? 88 : 68,
+          paddingTop: 10,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          overflow: 'hidden',
+        },
+        tabBarLabelStyle: { fontWeight: '600', fontSize: 12 },
+        tabBarIconStyle: { marginBottom: -2 },
+      }}
+    >
+      <Tab.Screen
+        name="Home"
+        component={HomeStack}
+        options={{
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={styles.tabIconColumn}>
+              <View style={[styles.tabIconWrap, focused && styles.tabIconWrapActive]}>
+                <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} />
+              </View>
+              {focused && <View style={styles.tabActiveLine} />}
+            </View>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="MyBookings"
+        component={MyBookingsStack}
+        options={{
+          tabBarLabel: 'Bookings',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={styles.tabIconColumn}>
+              <View style={[styles.tabIconWrap, focused && styles.tabIconWrapActive]}>
+                <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={22} color={color} />
+              </View>
+              {focused && <View style={styles.tabActiveLine} />}
+            </View>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Reports"
+        component={ReportsStack}
+        options={{
+          tabBarLabel: 'Reports',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={styles.tabIconColumn}>
+              <View style={[styles.tabIconWrap, focused && styles.tabIconWrapActive]}>
+                <Ionicons name={focused ? 'document-text' : 'document-text-outline'} size={22} color={color} />
+              </View>
+              {focused && <View style={styles.tabActiveLine} />}
+            </View>
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileStack}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color, focused }) => (
+            <View style={styles.tabIconColumn}>
+              <View style={[styles.tabIconWrap, focused && styles.tabIconWrapActive]}>
+                <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
+              </View>
+              {focused && <View style={styles.tabActiveLine} />}
+            </View>
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+function AppNavigator() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Login" component={LoginScreen} />
+      </Stack.Navigator>
+    );
+  }
+
+  return (
+    <Drawer.Navigator
+      drawerContent={(props) => <DrawerContent {...props} />}
+      screenOptions={{
+        headerShown: false,
+        drawerType: 'front',
+        drawerStyle: { width: Math.min(320, 0.8 * 400) },
+        overlayColor: 'rgba(0,0,0,0.3)',
+      }}
+    >
+      <Drawer.Screen name="Main" component={MainTabs} options={{ title: 'Health Booking' }} />
+    </Drawer.Navigator>
+  );
+}
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.js to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
+        <NavigationContainer
+          theme={{
+            ...DefaultTheme,
+            dark: false,
+            colors: {
+              ...DefaultTheme.colors,
+              primary: theme.primary,
+              background: theme.background,
+              card: theme.surface,
+              text: theme.text,
+              border: theme.border,
+              notification: theme.primary,
+            },
+          }}
+        >
+          <StatusBar style="light" />
+          <AppNavigator />
+        </NavigationContainer>
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  loading: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.background,
+  },
+  loadingText: { marginTop: 12, fontSize: 15, color: theme.textSecondary, fontWeight: '500' },
+  headerBtn: { marginLeft: 12, padding: 8, marginRight: 4 },
+  tabIconColumn: { alignItems: 'center' },
+  tabIconWrap: {
+    padding: 6,
+    borderRadius: 12,
+  },
+  tabIconWrapActive: {
+    backgroundColor: 'rgba(15,118,110,0.12)',
+  },
+  tabActiveLine: {
+    width: 24,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: theme.primary,
+    marginTop: 4,
   },
 });
