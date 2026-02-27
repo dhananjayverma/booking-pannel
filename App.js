@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { NavigationContainer, DrawerActions, DefaultTheme } from '@react-navigation/native';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Text, Platform } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, TouchableOpacity, Text, Platform, Animated, Easing } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+
+// pre-load splash logo so bundler includes it
+// using PNG ensures Expo can bundle correctly; change here if you prefer another file
+const splashLogo = require('./assets/image.png');
 import { Ionicons } from '@expo/vector-icons';
 
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -257,16 +262,59 @@ function MainTabs() {
   );
 }
 
+function Splash() {
+  const scale = useRef(new Animated.Value(0.95)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const heartScale = useRef(new Animated.Value(1)).current;
+
+  // using imported asset ensures path is correct
+  const logoSource = splashLogo;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(scale, { toValue: 1.04, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(scale, { toValue: 0.98, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ])
+      ),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(heartScale, { toValue: 1.3, duration: 500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(heartScale, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ])
+      ),
+    ]).start();
+  }, [opacity, scale, heartScale]);
+
+  return (
+    <LinearGradient
+      colors={[theme.primary + 'cc', theme.background]}
+      style={styles.loading}
+    >
+      <View pointerEvents="none" style={styles.centered}>
+        <Animated.Image
+          source={logoSource}
+          style={[styles.logo, { transform: [{ scale }], opacity }]}
+          resizeMode="contain"
+        />
+        <Animated.View style={{ transform: [{ scale: heartScale }], marginTop: -40 }}>
+          <Ionicons name="heart" size={48} color={theme.primary} />
+        </Animated.View>
+        <ActivityIndicator style={{ marginTop: 18 }} size="small" color={theme.primary} />
+        <Text style={styles.loadingText}>Starting...</Text>
+      </View>
+    </LinearGradient>
+  );
+}
+
 function AppNavigator() {
   const { user, loading } = useAuth();
 
+  // when auth is still resolving show splash too
   if (loading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={theme.primary} />
-        <Text style={styles.loadingText}>Loading...</Text>
-      </View>
-    );
+    return <Splash />;
   }
 
   if (!user) {
@@ -293,6 +341,18 @@ function AppNavigator() {
 }
 
 export default function App() {
+  const [splashVisible, setSplashVisible] = useState(true);
+
+  useEffect(() => {
+    // show splash for at least one second on cold start
+    const timer = setTimeout(() => setSplashVisible(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (splashVisible) {
+    return <Splash />;
+  }
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
@@ -322,11 +382,17 @@ export default function App() {
 const styles = StyleSheet.create({
   loading: {
     flex: 1,
+  },
+  centered: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: theme.background,
   },
-  loadingText: { marginTop: 12, fontSize: 15, color: theme.textSecondary, fontWeight: '500' },
+    loadingText: { marginTop: 12, fontSize: 15, color: theme.textSecondary, fontWeight: '500' },
+  logo: {
+    width: 160,
+    height: 160,
+  },
   headerBtn: { marginLeft: 12, padding: 8, marginRight: 4 },
   tabIconColumn: { alignItems: 'center' },
   tabIconWrap: {

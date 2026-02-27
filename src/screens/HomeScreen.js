@@ -51,8 +51,12 @@ const MOST_BOOKED = [
   { slug: 'nurse', label: 'Nurse', icon: 'fitness' },
 ];
 
-function getGreeting() {
+// returns a friendly greeting based on local hour
+// 0–5 or 20–23 are treated as night, 6–11 morning, 12–16 afternoon, 17–19 evening
+// makes it less confusing when user opens app late at night
+export function getGreeting() {
   const h = new Date().getHours();
+  if (h < 6 || h >= 20) return 'Good Night';
   if (h < 12) return 'Good Morning';
   if (h < 17) return 'Good Afternoon';
   return 'Good Evening';
